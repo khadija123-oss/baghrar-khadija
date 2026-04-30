@@ -1,113 +1,79 @@
-/* docs/js/demo.js — static demo logic (no backend) */
+let alarmTime = "";
+let alarmPlaying = false;
 
-// ── Hamburger ─────────────────────────────────────────────────
-const hamburger = document.getElementById('hamburger');
-const navLinks  = document.querySelector('.nav-links');
-if (hamburger && navLinks) {
-  hamburger.addEventListener('click', () => navLinks.classList.toggle('open'));
+// تعمير الدقائق
+const minuteSelect = document.getElementById("minute");
+for (let i = 0; i < 60; i++) {
+  let option = document.createElement("option");
+  let val = i < 10 ? "0" + i : i;
+  option.value = val;
+  option.textContent = val;
+  minuteSelect.appendChild(option);
 }
 
-// ── In-memory item store ──────────────────────────────────────
-let items = [
-  { id: 1, title: 'Sample item A', description: 'This is a demo item stored in memory.', created_at: new Date().toISOString() },
-  { id: 2, title: 'Sample item B', description: 'In the real app items are persisted to SQLite.', created_at: new Date().toISOString() },
-];
-let nextId = 3;
+// تحديث الساعة
+function updateClock() {
+  const now = new Date();
 
-// ── DOM refs ─────────────────────────────────────────────────
-const itemForm  = document.getElementById('item-form');
-const itemList  = document.getElementById('item-list');
-const itemCount = document.getElementById('item-count');
-const itemTitle = document.getElementById('item-title');
-const itemDesc  = document.getElementById('item-desc');
+  let hours = now.getHours();
+  let minutes = now.getMinutes();
+  let seconds = now.getSeconds();
 
-function updateCount() {
-  if (itemCount) itemCount.textContent = itemList.querySelectorAll('.item').length;
+  let ampm = hours >= 12 ? "PM" : "AM";
+
+  hours = hours % 12;
+  if (hours === 0) hours = 12;
+
+  // format
+  hours = hours < 10 ? "0" + hours : hours;
+  minutes = minutes < 10 ? "0" + minutes : minutes;
+  seconds = seconds < 10 ? "0" + seconds : seconds;
+
+  const currentTime = hours + ":" + minutes + " " + ampm;
+
+  document.getElementById("clock").innerText =
+    hours + ":" + minutes + ":" + seconds + " " + ampm;
+
+  // تحقق من alarm
+  if (alarmTime === currentTime && !alarmPlaying) {
+    let sound = document.getElementById("alarmSound");
+    sound.play();
+    alarmPlaying = true;
+  }
 }
 
-function syncEmptyState() {
-  const hasItems = itemList.querySelector('.item') !== null;
-  let empty = document.getElementById('empty-state');
-  if (!hasItems) {
-    if (!empty) {
-      empty = document.createElement('li');
-      empty.id = 'empty-state';
-      empty.className = 'empty-state';
-      empty.textContent = 'No items yet. Add one above!';
-      itemList.appendChild(empty);
+// تشغيل الساعة
+setInterval(updateClock, 1000); 
+if (alarmTime === currentTime && !alarmPlaying)   
+    {
+  let sound = document.getElementById("alarmSound");
+  sound.play();
+  alarmPlaying = true; 
     }
-  } else if (empty) {
-    empty.remove();
-  }
-}
 
-function buildItemElement(item) {
-  const li = document.createElement('li');
-  li.className = 'item';
-  li.dataset.id = item.id;
+// تعيين alarm
+function setAlarm() {
+  let hour = document.getElementById("hour").value;
+  let minute = document.getElementById("minute").value;
+  let ampm = document.getElementById("ampm").value;
 
-  const body = document.createElement('div');
-  body.className = 'item-body';
-
-  const strong = document.createElement('strong');
-  strong.textContent = item.title;
-  body.appendChild(strong);
-
-  if (item.description) {
-    const p = document.createElement('p');
-    p.textContent = item.description;
-    body.appendChild(p);
+  if (hour === "") {
+    alert("دخل الساعة!");
+    return;
   }
 
-  const ts = document.createElement('small');
-  ts.className = 'timestamp';
-  ts.textContent = new Date(item.created_at).toLocaleString();
-  body.appendChild(ts);
+  if (hour < 10) hour = "0" + hour;
 
-  const btn = document.createElement('button');
-  btn.className = 'btn btn-danger btn-sm delete-btn';
-  btn.dataset.id = item.id;
-  btn.textContent = '✕';
-  btn.setAttribute('aria-label', `Delete ${item.title}`);
+  alarmTime = hour + ":" + minute + " " + ampm;
+  alarmPlaying = false;
 
-  li.appendChild(body);
-  li.appendChild(btn);
-  return li;
+  alert("Alarm set for " + alarmTime);
 }
 
-function renderAll() {
-  itemList.innerHTML = '';
-  items.forEach(item => itemList.appendChild(buildItemElement(item)));
-  syncEmptyState();
-  updateCount();
-}
-
-// ── Add item ─────────────────────────────────────────────────
-if (itemForm) {
-  itemForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const title       = itemTitle.value.trim();
-    const description = itemDesc ? itemDesc.value.trim() : '';
-    if (!title) return;
-
-    const item = { id: nextId++, title, description, created_at: new Date().toISOString() };
-    items.unshift(item);
-    renderAll();
-    itemForm.reset();
-  });
-}
-
-// ── Delete item (event delegation) ─────────────────────────
-if (itemList) {
-  itemList.addEventListener('click', (e) => {
-    const btn = e.target.closest('.delete-btn');
-    if (!btn) return;
-    const id = Number(btn.dataset.id);
-    if (!confirm('Delete this item?')) return;
-    items = items.filter(i => i.id !== id);
-    renderAll();
-  });
-
-  // Initial render
-  renderAll();
+// إيقاف الصوت
+function stopAlarm() {
+  let sound = document.getElementById("alarmSound");
+  sound.pause();
+  sound.currentTime = 0;
+  alarmPlaying = false;
 }
